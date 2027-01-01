@@ -9,8 +9,9 @@ from dataclasses import asdict
 from pathlib import Path
 
 from shotlinks.extractor import extract_links
-from shotlinks.models import ExtractionResult
+from shotlinks.models import ExtractedLink, ExtractionResult
 from shotlinks.ocr import LocalOcrEngine, OcrError
+from shotlinks.selector import SelectionError, parse_selection, prompt_selection
 
 IMAGE_EXTENSIONS = frozenset(
     {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"}
@@ -49,10 +50,21 @@ def build_parser() -> argparse.ArgumentParser:
         help="Override inferred default platform for owner/repo or @handle matches.",
     )
     parser.add_argument(
+        "-s",
+        "--select",
+        action="store_true",
+        help="Interactively choose individual, multiple, or all extracted links to open.",
+    )
+    parser.add_argument(
+        "--pick",
+        metavar="SPEC",
+        help="Open specific links by 1-based index/range (e.g. '1', '1,3-5', 'all').",
+    )
+    parser.add_argument(
         "--open",
         action="store_true",
         dest="open_urls",
-        help="Open extracted links in the default web browser.",
+        help="Open all extracted links in the default web browser.",
     )
     parser.add_argument(
         "--show-ocr",
@@ -78,6 +90,10 @@ def resolve_image_paths(paths: Sequence[Path]) -> list[Path]:
     return resolved
 
 
+def flatten_links(results: list[ExtractionResult]) -> list[ExtractedLink]:
+    return [link for res in results for link in res.links]
+
+
 def format_results(results: list[ExtractionResult], fmt: str) -> str:
     if fmt == "json":
         payload = [
@@ -96,6 +112,7 @@ def format_results(results: list[ExtractionResult], fmt: str) -> str:
 
     blocks: list[str] = []
     multiple = len(results) > 1
+    global_idx = 1
     for res in results:
         lines: list[str] = []
         if multiple:
@@ -103,15 +120,21 @@ def format_results(results: list[ExtractionResult], fmt: str) -> str:
         if not res.links:
             lines.append("No links detected.")
         else:
-            for idx, link in enumerate(res.links, start=1):
+            for link in res.links:
                 if fmt == "md":
                     desc = f": {link.description}" if link.description else ""
-                    lines.append(f"{idx}. [{link.label}]({link.url}){desc}")
+                    lines.append(f"{global_idx}. [{link.label}]({link.url}){desc}")
                 else:
                     desc = f" — {link.description}" if link.description else ""
-                    lines.append(f"{idx:2d}. {link.label} ({link.url}){desc}")
+                    lines.append(f"{global_idx:2d}. {link.label} ({link.url}){desc}")
+                global_idx += 1
         blocks.append("\n".join(lines))
     return "\n\n".join(blocks)
+
+
+def open_links(links: Sequence[ExtractedLink]) -> None:
+    for link in links:
+        webbrowser.open_new_tab(link.url)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -155,10 +178,22 @@ def main(argv: Sequence[str] | None = None) -> int:
     output = format_results(results, args.format)
     print(output)
 
-    if args.open_urls:
-        for res in results:
-            for link in res.links:
-                webbrowser.open_new_tab(link.url)
+    all_links = flatten_links(results)
+    if not all_links:
+        return 0
+
+    if args.pick is not None:
+        try:
+            indices = parse_selection(args.pick, len(all_links))
+        except SelectionError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        open_links([all_links[i] for i in indices])
+    elif args.select:
+        chosen = prompt_selection(all_links)
+        open_links(chosen)
+    elif args.open_urls:
+        open_links(all_links)
 
     return 0
 

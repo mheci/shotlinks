@@ -45,6 +45,15 @@ shotlinks --clipboard
 # Override inferred platform for owner/repo or @handle matches
 shotlinks --platform huggingface screenshot.png
 
+# Interactive link selector (enter 1, 1,3-5, all, or Enter to skip)
+shotlinks --select screenshot.png
+shotlinks -s --clipboard
+
+# Open specific link(s) directly by 1-based index/range
+shotlinks --pick 1 screenshot.png
+shotlinks --pick 1,3-5 screenshot.png
+shotlinks --pick all screenshot.png
+
 # Open all extracted links in your default browser
 shotlinks --open screenshot.png
 
