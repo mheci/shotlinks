@@ -1,25 +1,25 @@
 # shotlinks
 
-Offline CLI tool that extracts GitHub repositories, packages, profiles, and website links from screenshots using local OCR and layout-aware platform detection. Zero API keys, zero cloud calls, zero spend.
+`shotlinks` is a local CLI tool that reads screenshots with RapidOCR and extracts project links. It runs offline and needs no API key.
 
 ## What it detects
 
-- **Repositories**: `owner/repo` slugs resolved to GitHub by default, or GitLab / Hugging Face when page context (or `--platform`) indicates it.
-- **Package commands**: `npm i`, `npx`, `bun add`, `pnpm add`, `yarn add`, `pip install`, `uv add`, `uvx`, `cargo add`, `cargo install`, and `brew install`.
-- **Scoped packages and communities**: `@scope/package` (npm) and `r/subreddit` (Reddit).
-- **Social handles**: `@handle` profiles resolved when X/Twitter, YouTube, or GitHub context is detected.
-- **Websites and URLs**: Explicit `http(s)://` URLs and bare domains (e.g., `skillleaderboard.com`, `docs.rs/tokio`).
-- **Descriptions**: Attaches nearby subtitle/description lines below each detected project using OCR bounding-box geometry, while filtering out ranks, stats, dates, and common non-repo pairs (`ui/ux`, `ci/cd`, `12/2026`).
+- `owner/repo` slugs resolved to GitHub by default, or to GitLab or Hugging Face when the screenshot context or `--platform` specifies it.
+- Package install commands for npm, Bun, pnpm, Yarn, pip, uv, Cargo, and Homebrew.
+- Scoped npm packages like `@scope/package` and subreddits like `r/subreddit`.
+- Social `@handle` profiles when X, YouTube, or GitHub context appears in the image.
+- Explicit `http://` or `https://` URLs and bare domains such as `skillleaderboard.com` or `docs.rs/tokio`.
+- Description lines directly below each detected item, matched by OCR bounding-box position. It ignores ranks, percentages, dates, and common non-repo pairs like `ui/ux` or `ci/cd`.
 
 ## Installation
 
-Requires Python 3.12+ (3.12-3.14 supported by `onnxruntime`) and [uv](https://docs.astral.sh/uv/):
+Requires Python 3.12 to 3.14 and [uv](https://docs.astral.sh/uv/).
 
 ```bash
 uv tool install --python 3.12 git+https://github.com/mheci/shotlinks.git
 ```
 
-Or from a local clone:
+Or install from a local clone:
 
 ```bash
 git clone https://github.com/mheci/shotlinks.git
@@ -30,34 +30,34 @@ uv tool install --python 3.12 .
 ## Usage
 
 ```bash
-# Scan one or more screenshots (or a directory of images)
+# Scan one or more screenshots, or a directory of images
 shotlinks screenshot.png
 shotlinks ./screenshots/
 
-# Output as Markdown, JSON, or raw URLs
+# Output as Markdown, JSON, or one URL per line
 shotlinks --format md screenshot.png
 shotlinks --format json screenshot.png
 shotlinks --format urls screenshot.png
 
-# Scan directly from your clipboard
+# Scan an image from the clipboard
 shotlinks --clipboard
 
-# Override inferred platform for owner/repo or @handle matches
-shotlinks --platform huggingface screenshot.png
-
-# Interactive link selector (enter 1, 1,3-5, all, or Enter to skip)
+# Open an interactive selector after listing links (1, 1,3-5, all, or Enter to skip)
 shotlinks --select screenshot.png
 shotlinks -s --clipboard
 
-# Open specific link(s) directly by 1-based index/range
+# Open specific links by 1-based index or range
 shotlinks --pick 1 screenshot.png
 shotlinks --pick 1,3-5 screenshot.png
 shotlinks --pick all screenshot.png
 
-# Open all extracted links in your default browser
+# Open all extracted links in the default browser
 shotlinks --open screenshot.png
 
-# Inspect raw OCR lines and detected platforms
+# Override the inferred platform for owner/repo or @handle matches
+shotlinks --platform huggingface screenshot.png
+
+# Print raw OCR lines and detected platforms to stderr
 shotlinks --show-ocr screenshot.png
 ```
 

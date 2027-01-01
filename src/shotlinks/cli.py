@@ -125,7 +125,7 @@ def format_results(results: list[ExtractionResult], fmt: str) -> str:
                     desc = f": {link.description}" if link.description else ""
                     lines.append(f"{global_idx}. [{link.label}]({link.url}){desc}")
                 else:
-                    desc = f" — {link.description}" if link.description else ""
+                    desc = f": {link.description}" if link.description else ""
                     lines.append(f"{global_idx:2d}. {link.label} ({link.url}){desc}")
                 global_idx += 1
         blocks.append("\n".join(lines))
