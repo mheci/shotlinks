@@ -76,7 +76,7 @@ def prompt_selection(
         try:
             raw = input_fn(prompt)
         except (EOFError, KeyboardInterrupt):
-            print("", file=sys.stderr)
+            print(file=sys.stderr)
             return []
 
         try:
